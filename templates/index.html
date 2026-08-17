@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedBot - AI Medical Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #000;
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 450px;
+            height: 90vh;
+            max-height: 650px;
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: 500;
+            color: #fff;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:hover {
+            background: #222;
+            color: #fff;
+        }
+
+        .disclaimer {
+            background: #1a1a1a;
+            padding: 10px 20px;
+            font-size: 11px;
+            color: #888;
+            text-align: center;
+            border-bottom: 1px solid #333;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            padding: 12px 20px;
+            background: #111;
+            overflow-x: auto;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #333;
+        }
+
+        .quick-btn {
+            background: #222;
+            border: 1px solid #333;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 11px;
+            color: #aaa;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .quick-btn:hover {
+            background: #333;
+            color: #fff;
+            border-color: #444;
+        }
+
+        .chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: #fff;
+            color: #000;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot {
+            align-self: flex-start;
+            background: #222;
+            color: #ddd;
+            border: 1px solid #333;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message .timestamp {
+            font-size: 10px;
+            opacity: 0.5;
+            margin-top: 4px;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background: #222;
+            padding: 12px 20px;
+            border-radius: 12px;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #333;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #666;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1.2); opacity: 1; }
+        }
+
+        .input-area {
+            display: flex;
+            padding: 16px;
+            background: #111;
+            border-top: 1px solid #333;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #000;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-area input:focus {
+            border-color: #555;
+        }
+
+        .input-area input::placeholder {
+            color: #555;
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 8px;
+            background: #fff;
+            color: #000;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+
+        .send-btn:hover {
+            background: #ddd;
+        }
+
+        .send-btn:disabled {
+            background: #333;
+            color: #555;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #333;
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .chat-box::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-box::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="header">
+        <h1>MedBot</h1>
+        <button class="clear-btn" onclick="clearChat()">Clear</button>
+    </div>
+
+    <div class="disclaimer">
+        Not a doctor. Consult a professional for medical advice.
+    </div>
+
+    <div class="quick-actions">
+        <button class="quick-btn" onclick="quickAction('symptoms')">Symptoms</button>
+        <button class="quick-btn" onclick="quickAction('first aid')">First Aid</button>
+        <button class="quick-btn" onclick="quickAction('medication')">Medication</button>
+        <button class="quick-btn" onclick="quickAction('prevent')">Prevention</button>
+        <button class="quick-btn" onclick="quickAction('stress')">Stress</button>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+        <div class="message bot">
+            Hello. How can I help you today?
+            <div class="timestamp" id="welcomeTime"></div>
+        </div>
+    </div>
+
+    <div class="typing-indicator" id="typingIndicator">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Type your question..." />
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">&#10148;</button>
+    </div>
+</div>
+
+<script>
+    document.getElementById('welcomeTime').textContent = getCurrentTime();
+
+    function getCurrentTime() {
+        const now = new Date();
+        return now.getHours().toString().padStart(2, '0') + ':' + 
+               now.getMinutes().toString().padStart(2, '0');
+    }
+
+    document.getElementById('userInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+    async function sendMessage() {
+        const input = document.getElementById('userInput');
+        const chatBox = document.getElementById('chatBox');
+        const sendBtn = document.getElementById('sendBtn');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const message = input.value.trim();
+
+        if (message === '') return;
+
+        input.disabled = true;
+        sendBtn.disabled = true;
+        sendBtn.innerHTML = '<div class="spinner"></div>';
+
+        addMessage(message, 'user', getCurrentTime());
+        input.value = '';
+
+        typingIndicator.classList.add('active');
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        try {
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            });
+
+            const data = await response.json();
+            typingIndicator.classList.remove('active');
+            addMessage(data.reply, 'bot', data.timestamp || getCurrentTime());
+        } catch (error) {
+            typingIndicator.classList.remove('active');
+            addMessage('Sorry, something went wrong.', 'bot', getCurrentTime());
+        }
+
+        input.disabled = false;
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '&#10148;';
+        input.focus();
+    }
+
+    function addMessage(text, type, timestamp) {
+        const chatBox = document.getElementById('chatBox');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${type}`;
+        messageDiv.innerHTML = `${text}<div class="timestamp">${timestamp}</div>`;
+        chatBox.appendChild(messageDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function quickAction(action) {
+        document.getElementById('userInput').value = action;
+        sendMessage();
+    }
+
+    async function clearChat() {
+        try {
+            await fetch('/clear', { method: 'POST' });
+            document.getElementById('chatBox').innerHTML = `
+                <div class="message bot">
+                    Hello. How can I help you today?
+                    <div class="timestamp">${getCurrentTime()}</div>
+                </div>
+            `;
+        } catch (error) {
+            console.error('Clear chat error:', error);
+        }
+    }
+</script>
+
+</body>
+</html>
